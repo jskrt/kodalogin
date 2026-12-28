@@ -3,6 +3,13 @@
 A login screen (SDDM) and lock screen (Plasma) in the same glass style as
 [kodabar](https://github.com/jskrt/kodabar) and searchdock.
 
+![Resting: a big clock in the sky, the mountains in front of it](docs/resting.png)
+
+![Awake: you, the password field, Sleep / Restart / Shut Down](docs/awake.png)
+
+*Shown with a stock Fedora wallpaper ("Mountain"); the peaks are cut out of the picture and drawn in
+front of the resting clock.*
+
 - **Lock** (`lockscreen/`, a Plasma shell package with only a lock screen): Plasma's own lock
   screen and authentication with Koda's clock and password field, and your fingerprint if one is
   enrolled. Unlocking zooms everything toward you and away, onto your desktop.
