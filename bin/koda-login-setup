@@ -1,0 +1,87 @@
+#!/bin/bash
+# koda-login-setup: the Koda login screen (SDDM), run with sudo. The theme must be installed
+# (the package does that, or install-login.sh from the source).
+#
+#   sudo koda-login-setup [WALLPAPER]             # the Koda login screen, from the next boot
+#   sudo koda-login-setup --seamless [WALLPAPER]  # …and the seamless login: you're logged in at
+#                                                 #   boot behind the Koda lock screen (needs
+#                                                 #   koda-setup, as you)
+#   sudo koda-login-setup --remove                # SDDM's own rules and Plasma Login back
+#
+# WALLPAPER is a picture the login screen can read (e.g. under /usr/share/wallpapers). The
+# login rules lose Fedora's 2-second delay after a wrong password (the theme locks the field
+# after 3 wrong tries instead); SDDM's own are kept as /etc/pam.d/sddm.before-koda.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+if [ -d "$here/../pam" ]; then
+    pam=$(readlink -f "$here/../pam"); depth=$(readlink -f "$here/../tools/koda-depth.py")
+else
+    pam=/usr/share/koda/pam; depth=$(command -v koda-depth)
+fi
+theme=/usr/share/sddm/themes/koda
+user=${SUDO_USER:-}
+home=$([ -n "$user" ] && getent passwd "$user" | cut -d: -f6 || true)
+as_user() { [ -n "$user" ] && sudo -u "$user" env HOME="$home" "$@"; }
+
+if [ "${1:-}" = --remove ]; then
+    [ -e /etc/pam.d/sddm.before-koda ] && mv -f /etc/pam.d/sddm.before-koda /etc/pam.d/sddm
+    rm -f /etc/pam.d/koda-password-auth /etc/sddm.conf.d/koda.conf /etc/sddm.conf.d/koda-autologin.conf
+    rm -f "$theme/theme.conf.user" "$theme/depth.png"
+    as_user kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart --delete || true
+    if systemctl cat plasmalogin.service >/dev/null 2>&1; then
+        systemctl enable --force plasmalogin.service
+        echo "Removed: Plasma Login is the login screen again from the next boot."
+    else
+        echo "Removed the Koda login screen (SDDM stays the login manager, with its default theme)."
+    fi
+    exit
+fi
+
+seamless=false
+if [ "${1:-}" = --seamless ]; then seamless=true; shift; fi
+[ -f "$theme/Main.qml" ] || { echo "the Koda theme isn't installed in $theme"; exit 1; }
+
+# your picture, its depth cutout and the clock's colour for its sky
+if [ -n "${1:-}" ]; then
+    printf '[General]\nbackground=%s\n' "$1" > "$theme/theme.conf.user"
+    out=$("$depth" "$1" "$theme/depth.png")
+    echo "$out"
+    sky=$(sed -n 's/^skyline=//p' <<<"$out"); ink=$(sed -n 's/^ink=//p' <<<"$out")
+    {
+        printf 'ink=%s\ndepthFor=%s\n' "${ink:-light}" "$(printf '%s' "$1" | md5sum | cut -d' ' -f1)"
+        if [ -n "$sky" ] && [ "$sky" != none ]; then
+            printf 'depth=%s/depth.png\ndepthSkyline=%s\n' "$theme" "$sky"
+        fi
+    } >> "$theme/theme.conf.user"
+fi
+restorecon -R "$theme" 2>/dev/null || true
+
+# a wrong password is said at once (no 2-second delay; the theme locks the field after 3 wrong
+# tries instead)
+[ -e /etc/pam.d/sddm.before-koda ] || cp -p /etc/pam.d/sddm /etc/pam.d/sddm.before-koda
+install -m 644 "$pam/koda-password-auth" /etc/pam.d/koda-password-auth
+install -m 644 "$pam/sddm" /etc/pam.d/sddm
+restorecon /etc/pam.d/sddm /etc/pam.d/koda-password-auth 2>/dev/null || true
+
+# use it, with SDDM as the login manager from the next boot
+install -d /etc/sddm.conf.d
+printf '[Theme]\nCurrent=koda\n' > /etc/sddm.conf.d/koda.conf
+systemctl enable --force sddm.service
+
+if $seamless; then
+    [ -n "$user" ] || { echo "--seamless: run it with sudo from your own account"; exit 1; }
+    cat > /etc/sddm.conf.d/koda-autologin.conf <<CONF
+# Koda seamless login: log $user in at boot; the session starts locked (kscreenlockerrc LockOnStart)
+[Autologin]
+User=$user
+Session=plasma.desktop
+Relogin=false
+CONF
+    as_user kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart true
+    echo "Done: from the next boot you're logged in behind the Koda lock screen (koda-setup must be on)."
+else
+    rm -f /etc/sddm.conf.d/koda-autologin.conf
+    as_user kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnStart --delete || true
+    echo "Done: the Koda login screen appears from the next boot."
+fi

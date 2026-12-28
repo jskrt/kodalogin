@@ -1,0 +1,96 @@
+#!/bin/bash
+# koda-setup: turn the Koda lock screen, splash and arrival on for you (no sudo). They must be
+# installed (the package does that, or the install-*.sh scripts from the source).
+#   - the lock screen: KWin, which starts the screen locker, is told to use it (and lets it say
+#     "Unlocked" once it has zoomed away, so there's no blink), from your next login
+#   - its depth cutout, made now and whenever the lock screen's wallpaper changes
+#   - the splash: your wallpaper, kept current, instead of Plasma's
+#   - the arrival: the bar and the dock fly in as you unlock
+#     koda-setup            # on
+#     koda-setup --remove   # off
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+# the helpers: next to this script in the source, or installed
+if [ -x "$here/../tools/koda-depth.py" ]; then
+    depth=$(readlink -f "$here/../tools/koda-depth.py"); splashpaper=$(readlink -f "$here/../libexec/koda-splash-wallpaper")
+else
+    depth=$(command -v koda-depth); splashpaper=/usr/libexec/koda/koda-splash-wallpaper
+fi
+units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+dropin="$units/plasma-kwin_wayland.service.d/koda-lockscreen.conf"
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+qdbus=$(command -v qdbus6 || command -v qdbus-qt6 || echo /usr/lib64/qt6/bin/qdbus)
+
+if [ "${1:-}" = --remove ]; then
+    systemctl --user disable --now koda-depth.path koda-splash.path 2>/dev/null || true
+    rm -f "$dropin" "$units"/koda-depth.{path,service} "$units"/koda-splash.{path,service}
+    rm -rf "${data:?}/koda/depth" "${data:?}/koda/splash"
+    systemctl --user daemon-reload
+    kwriteconfig6 --file ksplashrc --group KSplash --key Engine --delete
+    kwriteconfig6 --file ksplashrc --group KSplash --key Theme --delete
+    kwriteconfig6 --file kwinrc --group Plugins --key kodaarrivalEnabled false
+    "$qdbus" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect kodaarrival >/dev/null 2>&1 || true
+    echo "Koda's lock screen (from your next login), splash and arrival are off."
+    exit
+fi
+
+# the lock screen: KWin starts the screen locker, which picks its theme from PLASMA_DEFAULT_SHELL;
+# set only for KWin so plasmashell (and its desktop layout) is untouched
+mkdir -p "$(dirname "$dropin")"
+cat > "$dropin" <<CONF
+# Koda lock screen (koda-setup; koda-setup --remove takes it away)
+[Service]
+Environment=PLASMA_DEFAULT_SHELL=io.github.jskrt.koda
+# lets the lock screen tell the screen locker "Unlocked" once it has zoomed away (no blink between
+# it closing and the unlock); QML running in KWin may write files through XMLHttpRequest
+Environment=QML_XHR_ALLOW_FILE_WRITE=1
+CONF
+
+# the lock screen's depth cutout, and the splash's wallpaper, kept current
+mkdir -p "$units"
+cat > "$units/koda-depth.service" <<UNIT
+[Unit]
+Description=Koda lock screen: cut the wallpaper's land out for the depth effect
+[Service]
+Type=oneshot
+ExecStart=$depth --lock
+UNIT
+cat > "$units/koda-depth.path" <<'UNIT'
+[Unit]
+Description=Koda lock screen: watch for a new lock screen wallpaper
+[Path]
+PathChanged=%h/.config/kscreenlockerrc
+[Install]
+WantedBy=default.target
+UNIT
+cat > "$units/koda-splash.service" <<UNIT
+[Unit]
+Description=Koda splash: copy the desktop wallpaper
+[Service]
+Type=oneshot
+ExecStart=$splashpaper
+UNIT
+cat > "$units/koda-splash.path" <<'UNIT'
+[Unit]
+Description=Koda splash: watch for a new desktop wallpaper
+[Path]
+PathChanged=%h/.config/plasma-org.kde.plasma.desktop-appletsrc
+[Install]
+WantedBy=default.target
+UNIT
+systemctl --user daemon-reload
+systemctl --user enable --now koda-depth.path koda-splash.path
+"$splashpaper" || true
+"$depth" --lock || true
+
+# the splash, and the arrival
+kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML
+kwriteconfig6 --file ksplashrc --group KSplash --key Theme io.github.jskrt.koda.splash
+kwriteconfig6 --file kwinrc --group Plugins --key kodaarrivalEnabled true
+"$qdbus" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect kodaarrival >/dev/null 2>&1 || true
+"$qdbus" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect kodaarrival >/dev/null 2>&1 || true
+
+if ! python3 -c 'import onnxruntime, numpy' 2>/dev/null || [ ! -f "$data/koda/models/skyseg.onnx" ]; then
+    echo "(For depth on more pictures: sudo dnf install python3-onnxruntime python3-numpy, then koda-depth --get-model)"
+fi
+echo "Done: the Koda lock screen is used from your next login; the splash and arrival now."

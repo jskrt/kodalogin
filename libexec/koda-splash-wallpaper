@@ -1,0 +1,33 @@
+#!/bin/bash
+# koda-splash-wallpaper: puts a screen-sized copy of your desktop's wallpaper, and a 1-pixel image
+# of its average colour, in ~/.local/share/koda/splash for the Koda splash. Run by koda-setup's
+# path unit whenever the desktop's wallpaper changes.
+set -euo pipefail
+dest="${XDG_DATA_HOME:-$HOME/.local/share}/koda/splash"
+mkdir -p "$dest"
+url=$(grep -A4 '^\[Containments\]\[[0-9]*\]\[Wallpaper\]\[org.kde.image\]\[General\]' "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | sed -n 's/^Image=//p' | head -1)
+[ -n "$url" ] || exit 0
+python3 - "$url" "$dest" <<'PY'
+import os, subprocess, sys, tempfile, urllib.parse
+from PIL import Image
+url, dest = sys.argv[1], sys.argv[2]
+path = urllib.parse.unquote(urllib.parse.urlparse(url).path) if url.startswith("file:") else url
+if os.path.isdir(path):     # a wallpaper package: its largest image
+    imgs = os.path.join(path, "contents", "images")
+    files = [os.path.join(imgs, f) for f in os.listdir(imgs)] if os.path.isdir(imgs) else []
+    path = max(files, key=os.path.getsize) if files else ""
+if not os.path.isfile(path):
+    sys.exit(0)
+try:
+    im = Image.open(path).convert("RGB")
+except Exception:       # e.g. .jxl without Pillow's plugin
+    with tempfile.NamedTemporaryFile(suffix=".png") as t:
+        subprocess.run(["magick", path + "[0]", t.name], check=True, capture_output=True)
+        im = Image.open(t.name).convert("RGB")
+if im.width > 3840:
+    im = im.resize((3840, round(im.height * 3840 / im.width)), Image.LANCZOS)
+im.save(os.path.join(dest, ".wallpaper.jpg"), quality=90)
+im.resize((1, 1), Image.BOX).save(os.path.join(dest, ".colour.png"))
+os.replace(os.path.join(dest, ".wallpaper.jpg"), os.path.join(dest, "wallpaper.jpg"))
+os.replace(os.path.join(dest, ".colour.png"), os.path.join(dest, "colour.png"))
+PY

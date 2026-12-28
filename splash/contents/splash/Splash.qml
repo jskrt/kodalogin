@@ -1,32 +1,38 @@
 /*
     Koda splash: just your wallpaper, at once. With the seamless login the session starts locked
-    and Plasma loads behind the lock screen; if you unlock before it's ready, this is what's
-    there: the same wallpaper as the lock screen's, until the desktop is ready and the splash
-    closes (then the bar and the dock fly in: kodalogin's arrival effect).
+    and Plasma loads behind the lock screen; it can't draw there, so for the second it takes after
+    you unlock, this is what's on screen: the same wallpaper as the lock screen's. The bar and
+    the dock then fly in (kodalogin's arrival effect).
 
-    `wallpaper.jpg` next to this file is a screen-sized copy of your desktop's wallpaper, kept
-    current by install-splash.sh's path unit.
+    The picture is a screen-sized copy of your desktop's wallpaper, with a 1-pixel image of its
+    average colour behind it (so even a first frame drawn early isn't black), both in
+    ~/.local/share/koda/splash, kept current by koda-setup (koda-splash-wallpaper).
 
     SPDX-FileCopyrightText: 2026 Jaskeerat Sethi
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
-import "colour.js" as Colour
+import QtCore
 
 Rectangle {
     id: root
-    // (the wallpaper's average colour: even a first frame drawn before the picture is ready isn't
-    // black; it may be the frame you see if you unlock while Plasma starts)
-    color: Colour.value
+    color: "black"
     property int stage     // (set by ksplash as Plasma starts; the window closes when it's done)
+    readonly property string dir: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/koda/splash/"
 
+    // (both load before the first frame: no sizes taken from the window, which is 0 at first)
     Image {
         anchors.fill: parent
-        source: Qt.resolvedUrl("wallpaper.jpg")
+        source: root.dir + "colour.png"
+        fillMode: Image.Stretch
+        asynchronous: false
+        cache: false
+    }
+    Image {
+        anchors.fill: parent
+        source: root.dir + "wallpaper.jpg"
         fillMode: Image.PreserveAspectCrop
-        // (no sourceSize from the window's size: that's 0 when the first frame is drawn, which left
-        // the picture out of it; the file is already screen-sized)
-        asynchronous: false     // (on screen at once)
+        asynchronous: false
         cache: false
     }
 }

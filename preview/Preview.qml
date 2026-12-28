@@ -7,17 +7,18 @@ import QtQuick
 import QtQuick.Window
 
 Window {
-    // (rehearse.sh: qml Preview.qml -- --rehearse : full screen, and quits once logged in)
+    // (koda-rehearse: qml Preview.qml -- --rehearse : full screen, and quits once logged in)
     readonly property bool rehearse: Qt.application.arguments.indexOf("--rehearse") >= 0
-    // (who and what it shows: neutral by default; rehearse.sh passes yours, e.g.
+    // (who and what it shows: neutral by default; koda-rehearse passes yours, e.g.
     //  -- --name you --real-name "Your Name" --photo /var/lib/AccountsService/icons/you
-    //     --background /path/to/wallpaper.jpg --skyline 0.52)
+    //     --background /path/to/wallpaper.jpg --skyline 0.52 --depth cutout.png
+    //     --theme /usr/share/sddm/themes/koda/Main.qml)
     function arg(name, fallback) {
         const a = Qt.application.arguments, i = a.indexOf("--" + name)
         return i >= 0 && i + 1 < a.length ? a[i + 1] : fallback
     }
     visibility: rehearse ? Window.FullScreen : Window.Windowed
-    // (stays up a moment after logging in, so rehearse.sh can open the splash over it, as the real
+    // (stays up a moment after logging in, so koda-rehearse can open the splash over it, as the real
     // splash follows the login screen without your desktop in between)
     Timer { id: quitAfter; interval: 900; onTriggered: Qt.quit() }
     width: 1440
@@ -67,8 +68,8 @@ Window {
         property real blur: 0.85
         property real dim: 0.3
         property bool use24h: false
-        // made by: tools/koda-depth.py <the background> preview/depth.png (rehearse.sh does it)
-        property string depth: Qt.resolvedUrl("depth.png")
+        // made by: tools/koda-depth.py <the background> preview/depth.png (koda-rehearse does it)
+        property string depth: arg("depth", Qt.resolvedUrl("depth.png"))
         property real depthSkyline: Number(arg("skyline", "0"))
         property string ink: "light"
         property string depthFor: Qt.md5(background)
@@ -76,6 +77,6 @@ Window {
 
     Loader {
         anchors.fill: parent
-        source: "../koda/Main.qml"
+        source: arg("theme", Qt.resolvedUrl("../koda/Main.qml"))
     }
 }

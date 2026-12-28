@@ -164,7 +164,7 @@ Item {
         // reads). KWin drops this screen the moment it unlocks, so this comes after the zoom-away,
         // when only the plain wallpaper is left, the same as the desktop's: there's no black between
         // this screen closing and the unlock. (Needs QML_XHR_ALLOW_FILE_WRITE=1 in KWin's
-        // environment: install-lockscreen.sh sets it. Without it, quitting unlocks, as before.)
+        // environment: koda-setup sets it. Without it, quitting unlocks, as before.)
         function tellUnlocked() {
             try {
                 const tell = new XMLHttpRequest()

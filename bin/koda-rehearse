@@ -1,0 +1,38 @@
+#!/bin/bash
+# koda-rehearse: rehearse logging in, without logging out. The Koda login screen comes up full
+# screen (type "test" and press Enter; anything else is a wrong password), then the splash, then
+# the bar and the dock fly in, all for real in this session. Alt+F4 closes the login screen.
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+if [ -f "$here/../preview/Preview.qml" ]; then
+    preview=$(readlink -f "$here/../preview/Preview.qml"); theme=$(readlink -f "$here/../koda/Main.qml")
+else
+    preview=/usr/share/koda/preview/Preview.qml; theme=/usr/share/sddm/themes/koda/Main.qml
+fi
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+splash="$data/plasma/look-and-feel/io.github.jskrt.koda.splash"
+[ -d "$splash" ] || splash=/usr/share/plasma/look-and-feel/io.github.jskrt.koda.splash
+qdbus=$(command -v qdbus6 || command -v qdbus-qt6 || echo /usr/lib64/qt6/bin/qdbus)
+qml=$(command -v qml6 || command -v qml-qt6 || echo /usr/lib64/qt6/bin/qml)
+
+# you, as the login screen shows you: your account, photo, and the installed theme's wallpaper
+# and depth cutout (else the preview's neutral defaults)
+installed=/usr/share/sddm/themes/koda
+conf() { sed -n "s/^$1=//p" "$installed/theme.conf.user" 2>/dev/null | tail -1; }
+real=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)
+args=(--rehearse --theme "$theme" --name "$USER" --real-name "${real:-$USER}")
+[ -f "/var/lib/AccountsService/icons/$USER" ] && args+=(--photo "/var/lib/AccountsService/icons/$USER")
+[ -n "$(conf background)" ] && args+=(--background "$(conf background)")
+[ -n "$(conf depthSkyline)" ] && args+=(--skyline "$(conf depthSkyline)")
+[ -f "$installed/depth.png" ] && args+=(--depth "file://$installed/depth.png")
+QT_FORCE_STDERR_LOGGING=1 "$qml" "$preview" -- "${args[@]}" 2>&1 |
+while IFS= read -r line; do
+    case "$line" in
+        *KODA-LOGGED-IN*)
+            # as at login: the dock shows, the splash covers the login screen and closes after
+            # about as long as Plasma takes to start; the bar and the dock then fly in
+            "$qdbus" io.github.jskrt.searchdock /SearchDock io.github.jskrt.searchdock.Peek 4000 >/dev/null 2>&1
+            timeout 1.6 ksplashqml --test "$splash" >/dev/null 2>&1 &
+            ;;
+    esac
+done
+wait
