@@ -153,11 +153,13 @@ Item {
         // Unlocked: the clock, you and the buttons zoom toward you and fade, the blur clears to the
         // plain wallpaper (the desktop's), and then the lock screen closes onto the desktop behind
         property bool leaving: false
-        property real away: 0
+        property real away: 1      // (0 once it has arrived: see launchAnimation)
         readonly property real awayScale: 1 + away * 0.45
         function leave() {
             if (leaving) return
             leaving = true
+            launchAnimation.stop()      // (unlocked while it was still arriving)
+            opacity = 1
             awayAnim.start()
         }
         // Then tell the screen locker we're unlocked ("Unlocked" on our standard output, which it
@@ -290,16 +292,23 @@ Item {
             onTriggered: root.notification = ""
         }
 
-        PropertyAnimation {
+        // (Koda: locking, KWin hides the desktop at once; when the wallpaper has loaded it fades up
+        // from that black (the desktop's own background), and the clock and the rest arrive from your
+        // side, settling into place: the unlock's zoom in reverse)
+        opacity: 0
+        ParallelAnimation {
             id: launchAnimation
-            target: lockScreenRoot
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: Kirigami.Units.veryLongDuration * 2
+            NumberAnimation { target: lockScreenRoot; property: "opacity"; to: 1; duration: 250; easing.type: Easing.OutQuad }
+            NumberAnimation { target: lockScreenRoot; property: "away"; from: 1; to: 0; duration: 700; easing.type: Easing.OutCubic }
         }
-
-        Component.onCompleted: launchAnimation.start();
+        function arrive() { if (!launchAnimation.running && opacity === 0) launchAnimation.start() }
+        Connections {
+            target: wallpaper
+            ignoreUnknownSignals: true
+            function onLoadingChanged() { if (!wallpaper.loading) lockScreenRoot.arrive() }
+        }
+        Timer { running: true; interval: 500; onTriggered: lockScreenRoot.arrive() }   // (if it never says)
+        Component.onCompleted: if (wallpaper.loading === false) arrive()
 
         WallpaperFader {
             anchors.fill: parent
