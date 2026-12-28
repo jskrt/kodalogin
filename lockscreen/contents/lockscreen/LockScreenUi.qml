@@ -167,6 +167,13 @@ Item {
         // when only the plain wallpaper is left, the same as the desktop's: there's no black between
         // this screen closing and the unlock. (Needs QML_XHR_ALLOW_FILE_WRITE=1 in KWin's
         // environment: koda-setup sets it. Without it, quitting unlocks, as before.)
+        function tellReady() {
+            try {
+                const tell = new XMLHttpRequest()
+                tell.open("PUT", StandardPaths.writableLocation(StandardPaths.RuntimeLocation) + "/koda-lock-ready")
+                tell.send("ready\n")
+            } catch (e) {}
+        }
         function tellUnlocked() {
             try {
                 const tell = new XMLHttpRequest()
@@ -298,7 +305,11 @@ Item {
         opacity: 0
         ParallelAnimation {
             id: launchAnimation
-            NumberAnimation { target: lockScreenRoot; property: "opacity"; to: 1; duration: 250; easing.type: Easing.OutQuad }
+            SequentialAnimation {
+                NumberAnimation { target: lockScreenRoot; property: "opacity"; to: 1; duration: 250; easing.type: Easing.OutQuad }
+                // drawn: koda-lock (the crossfade, on screen above this one through the lock) can go
+                ScriptAction { script: lockScreenRoot.tellReady() }
+            }
             NumberAnimation { target: lockScreenRoot; property: "away"; from: 1; to: 0; duration: 700; easing.type: Easing.OutCubic }
         }
         function arrive() { if (!launchAnimation.running && opacity === 0) launchAnimation.start() }

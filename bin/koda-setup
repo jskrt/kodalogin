@@ -6,6 +6,7 @@
 #   - its depth cutout, made now and whenever the lock screen's wallpaper changes
 #   - the splash: your wallpaper, kept current, instead of Plasma's
 #   - the arrival: the bar and the dock fly in as you unlock
+#   - Meta+L locks with a crossfade (koda-lock): the desktop fades to the wallpaper, then the clock
 #     koda-setup            # on
 #     koda-setup --remove   # off
 set -euo pipefail
@@ -13,9 +14,15 @@ here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 # the helpers: next to this script in the source, or installed
 if [ -x "$here/../tools/koda-depth.py" ]; then
     depth=$(readlink -f "$here/../tools/koda-depth.py"); splashpaper=$(readlink -f "$here/../libexec/koda-splash-wallpaper")
+    kodalock=$(readlink -f "$here/../lockcover/build/koda-lock" 2>/dev/null || true)
 else
     depth=$(command -v koda-depth); splashpaper=/usr/libexec/koda/koda-splash-wallpaper
+    kodalock=$(command -v koda-lock || true)
 fi
+apps=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+lockdesktop=io.github.jskrt.koda-lock.desktop
+# KDE's global shortcuts: Meta+L = 268435532, the Screensaver key = 16777402
+kga() { busctl --user call org.kde.kglobalaccel /kglobalaccel org.kde.KGlobalAccel "$@" >/dev/null 2>&1 || true; }
 units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 dropin="$units/plasma-kwin_wayland.service.d/koda-lockscreen.conf"
 data=${XDG_DATA_HOME:-$HOME/.local/share}
@@ -30,6 +37,10 @@ if [ "${1:-}" = --remove ]; then
     kwriteconfig6 --file ksplashrc --group KSplash --key Theme --delete
     kwriteconfig6 --file kwinrc --group Plugins --key kodaarrivalEnabled false
     "$qdbus" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect kodaarrival >/dev/null 2>&1 || true
+    # Meta+L back to Plasma's lock
+    kga setForeignShortcutKeys 'asa(ai)' 4 "$lockdesktop" _launch "" "" 0
+    kga setForeignShortcutKeys 'asa(ai)' 4 ksmserver "Lock Session" "" "" 2 4 16777402 0 0 0 4 268435532 0 0 0
+    rm -f "$apps/$lockdesktop"
     echo "Koda's lock screen (from your next login), splash and arrival are off."
     exit
 fi
@@ -89,6 +100,24 @@ kwriteconfig6 --file ksplashrc --group KSplash --key Theme io.github.jskrt.koda.
 kwriteconfig6 --file kwinrc --group Plugins --key kodaarrivalEnabled true
 "$qdbus" org.kde.KWin /Effects org.kde.kwin.Effects.unloadEffect kodaarrival >/dev/null 2>&1 || true
 "$qdbus" org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect kodaarrival >/dev/null 2>&1 || true
+
+# Meta+L: lock with a crossfade (koda-lock), instead of Plasma's plain lock (which keeps the
+# Screensaver key)
+if [ -n "$kodalock" ] && [ -x "$kodalock" ]; then
+    mkdir -p "$apps"
+    cat > "$apps/$lockdesktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Lock Screen (Koda)
+Comment=Lock the screen: the desktop fades to the wallpaper, then the clock
+Exec=$kodalock
+Icon=system-lock-screen
+NoDisplay=true
+DESKTOP
+    kga setForeignShortcutKeys 'asa(ai)' 4 ksmserver "Lock Session" "" "" 1 4 16777402 0 0 0
+    kga doRegister as 4 "$lockdesktop" _launch "Lock Screen (Koda)" "Lock Screen (Koda)"
+    kga setForeignShortcutKeys 'asa(ai)' 4 "$lockdesktop" _launch "" "" 1 4 268435532 0 0 0
+fi
 
 if ! python3 -c 'import onnxruntime, numpy' 2>/dev/null || [ ! -f "$data/koda/models/skyseg.onnx" ]; then
     echo "(For depth on more pictures: sudo dnf install python3-onnxruntime python3-numpy, then koda-depth --get-model)"
