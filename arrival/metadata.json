@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [ { "Name": "Jaskeerat Sethi" } ],
+        "Category": "Appearance",
+        "Description": "After logging in, as the Koda splash closes, the bar and the dock fly in to their places",
+        "EnabledByDefault": false,
+        "Id": "kodaarrival",
+        "License": "GPL-2.0-or-later",
+        "Name": "Koda arrival",
+        "Version": "0.1"
+    },
+    "X-KDE-Ordering": 50,
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Jaskeerat Sethi" } ],
+        "Description": "Koda's splash screen: your wallpaper fades up from black while Plasma starts, then gives way to the desktop",
+        "Id": "io.github.jskrt.koda.splash",
+        "License": "GPL-2.0-or-later",
+        "Name": "Koda splash",
+        "Version": "0.1"
+    },
+    "X-Plasma-APIVersion": "2"
+}

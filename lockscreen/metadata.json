@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Jaskeerat Sethi"
+            }
+        ],
+        "Description": "Plasma's lock screen, restyled to match the Koda login screen, kodabar and searchdock",
+        "Id": "io.github.jskrt.koda",
+        "License": "GPL-2.0-or-later",
+        "Name": "Koda lock screen",
+        "Version": "0.1",
+        "Website": "https://github.com/jskrt/kodalogin"
+    },
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-FallbackPackage": "org.kde.plasma.desktop"
+}

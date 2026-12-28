@@ -1,0 +1,14 @@
+[SddmGreeterTheme]
+Name=Koda
+Description=A login screen in one pane of glass, to match kodabar and searchdock
+Author=Jaskeerat Sethi
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=0.1
+Website=https://github.com/jskrt/kodalogin
+Screenshot=preview.png
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=koda
+Theme-API=2.0
+QtVersion=6
