@@ -71,7 +71,7 @@ Item {
             const msg = i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Unlocking failed");
             lockScreenUi.handleMessage(msg);
             root.clearPassword();
-            authenticator.startAuthenticating();
+            if (lockScreenRoot.primary) authenticator.startAuthenticating();   // (Koda: one screen restarts it)
             notificationRemoveTimer.restart();
             rejectPasswordAnimation.start();
         }
@@ -246,9 +246,14 @@ Item {
             seenPositionChange = true;
         }
         onUiVisibleChanged: {
-            if (uiVisible && !primary) {   // (Koda: not here: on the primary screen)
-                uiVisible = false;
-                PasswordSync.wake();
+            // (Koda) not here: on the primary screen. The other screens never start or stop the
+            // password check either: it's one for all of them, and stopping it here killed the
+            // primary screen's (Enter then did nothing for a few seconds)
+            if (!primary) {
+                if (uiVisible) {
+                    uiVisible = false;
+                    PasswordSync.wake();
+                }
                 return;
             }
             if (uiVisible) {
@@ -269,7 +274,7 @@ Item {
 
         Timer { // heart beat keeping the backend active for as long as we are in visible state
             interval: 1000
-            running: !authenticator.unlocked && parent.uiVisible
+            running: !authenticator.unlocked && parent.uiVisible && lockScreenRoot.primary
             repeat: true
             onTriggered: authenticator.startAuthenticating()
         }
@@ -333,7 +338,8 @@ Item {
         ParallelAnimation {
             id: launchAnimation
             SequentialAnimation {
-                NumberAnimation { target: lockScreenRoot; property: "opacity"; to: 1; duration: 250; easing.type: Easing.OutQuad }
+                // (short: under koda-lock's wallpaper nobody sees it; the clock and the rest still arrive)
+                NumberAnimation { target: lockScreenRoot; property: "opacity"; to: 1; duration: 60; easing.type: Easing.OutQuad }
                 // drawn: koda-lock (the crossfade, on screen above this one through the lock) can go
                 ScriptAction { script: lockScreenRoot.tellReady() }
             }

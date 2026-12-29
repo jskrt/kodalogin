@@ -60,8 +60,8 @@ Rectangle {
         asynchronous: false
         cache: false
     }
-    NumberAnimation on opacity { id: fadeIn; to: 1; duration: 350; easing.type: Easing.InOutQuad; running: false }
-    NumberAnimation on opacity { id: fadeOut; to: 0; duration: 220; easing.type: Easing.OutQuad; running: false }
+    NumberAnimation on opacity { id: fadeIn; to: 1; duration: 140; easing.type: Easing.OutQuad; running: false }
+    NumberAnimation on opacity { id: fadeOut; to: 0; duration: 200; easing.type: Easing.OutQuad; running: false }
     function show() { fadeIn.start() }
     function hide() { fadeOut.start() }
 }
@@ -163,8 +163,9 @@ int main(int argc, char **argv)
     };
     // 1. the wallpaper fades in over the desktop; 2. lock; 3. when the lock screen is drawn, fade
     // away; and never more than 3 s on screen
-    QTimer::singleShot(30, &app, [&] { call("show"); });
-    QTimer::singleShot(30 + 380, &app, lock);
+    // (quick: the lock comes as soon as the wallpaper covers the desktop)
+    QTimer::singleShot(0, &app, [&] { call("show"); });
+    QTimer::singleShot(150, &app, lock);
     auto *poll = new QTimer(&app);
     poll->setInterval(25);
     QObject::connect(poll, &QTimer::timeout, &app, [&, poll] {
@@ -175,7 +176,7 @@ int main(int argc, char **argv)
             QTimer::singleShot(260, &app, &QGuiApplication::quit);
         }
     });
-    QTimer::singleShot(30 + 380, poll, qOverload<>(&QTimer::start));
+    QTimer::singleShot(150, poll, qOverload<>(&QTimer::start));
     QTimer::singleShot(3000, &app, [&] { call("hide"); QTimer::singleShot(260, &app, &QGuiApplication::quit); });
     return app.exec();
 }
