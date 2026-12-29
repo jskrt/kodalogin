@@ -5,18 +5,11 @@
     The Koda lock screen zooms away and then tells the screen locker it's unlocked; KWin drops it
     at that moment. Its last frame (the plain wallpaper, the same as the desktop's) is held on
     screen until the desktop behind it has been drawn (at boot Plasma can't draw while locked,
-    so that's when its splash closes), then fades onto it. Then the bar and the dock fly in from your side of the screen: they start big, as if just in
-       front of you, and settle onto it, the dock a beat after the bar. Once per unlock, when the
-       desktop is really there: at the unlock, or, if Plasma is still starting (its splash is up),
-       when the splash closes. A bar or dock that only starts just after still flies in as it
-       appears. Meta+Ctrl+Shift+A replays it.
-
-    SPDX-FileCopyrightText: 2026 Jaskeerat Sethi
-    SPDX-License-Identifier: GPL-2.0-or-later
+    so that's when its splash closes), then fades onto it. The bar and the dock fly in by
+    themselves (kodabar, searchdock), each on its own screen.
 */
 "use strict";
 
-const flying = /kodabar|searchdock/i;     // the bar (kodabar) and the dock (searchdock)
 const splashClass = /ksplash/i;
 const lockClass = /kscreenlocker_greet/i;
 
@@ -30,31 +23,11 @@ let held = [];              // the lock screen's last frame, held until the desk
 let releasePending = false; // unlocked while Plasma was still starting: release when its splash closes
 let arrivedAt = 0;
 
-function fly(window, delay) {
-    animate({
-        window: window,
-        duration: duration,
-        delay: delay,
-        curve: QEasingCurve.OutCubic,
-        animations: [
-            { type: Effect.Scale, from: startScale },
-            // (visible early, so you see them coming down onto the screen)
-            { type: Effect.Opacity, from: 0, duration: duration * 0.3, curve: QEasingCurve.OutQuad }
-        ]
-    });
-}
-
+// The bar and the dock fly in by themselves now (kodabar, searchdock), each inside its own
+// window: that keeps every screen's on its own screen (scaled here, the windows reached onto the
+// next screen). This only holds the lock screen until the desktop is drawn.
 function arrive() {
     arrivedAt = Date.now();
-    let delay = 0;
-    // the bar first (kodabar), then the dock
-    const windows = effects.stackingOrder.filter(w => flying.test(w.windowClass) && w.visible);
-    windows.sort((a, b) => (/kodabar/i.test(b.windowClass) ? 1 : 0) - (/kodabar/i.test(a.windowClass) ? 1 : 0));
-    for (const w of windows) {
-        fly(w, delay);
-        delay += 120;
-    }
-    console.info("kodaarrival: flew in " + windows.map(w => w.windowClass).join(", "));
 }
 
 // the desktop is there: the held lock screen (the same wallpaper) fades away onto it, and the bar
@@ -79,7 +52,6 @@ function releaseWhenReady() {
 
 effects.windowAdded.connect(window => {
     if (splashClass.test(window.windowClass)) splashUp = true;
-    else if (Date.now() - arrivedAt < 20000 && flying.test(window.windowClass)) fly(window, 0);
 });
 
 effects.windowClosed.connect(window => {
@@ -106,5 +78,4 @@ effects.screenLockingChanged.connect(isLocked => {
     if (!isLocked) releaseWhenReady();
 });
 
-registerShortcut("Koda arrival (replay)", "Koda arrival: replay the bar and dock flying in",
-                 "Meta+Ctrl+Shift+A", () => arrive());
+
