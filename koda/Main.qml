@@ -132,7 +132,9 @@ Rectangle {
         }
     ]
     function activity() {
-        if (!loginHere) return
+        // (another screen: wake the one with the login; SDDM's theme settings are one object
+        // for all the screens, so that's how they reach each other)
+        if (!loginHere) { if (config.kodaWake !== undefined) config.kodaWake = String(Date.now()); return }
         woken = true
         sleepTimer.restart()
     }
@@ -368,6 +370,14 @@ Rectangle {
                 // A key while resting only wakes it (that key isn't typed: people press one to wake
                 // the screen and then type their password); keys after that go into the field.
                 Keys.onPressed: event => {
+                    // (another screen: the key goes to the one with the login)
+                    if (!root.loginHere) {
+                        const t = event.key === Qt.Key_Return || event.key === Qt.Key_Enter ? "\r"
+                                : event.key === Qt.Key_Backspace ? "\b" : event.text
+                        if (config.kodaTyped !== undefined) config.kodaTyped = Date.now() + ":" + t
+                        event.accepted = true
+                        return
+                    }
                     const resting = !root.awake
                     root.activity()
                     event.accepted = resting
@@ -562,9 +572,29 @@ Rectangle {
 
     // (the screen with the login takes the keyboard, so typing goes to it whichever screen is first)
     function takeKeyboard() {
-        if (!loginHere) return
-        if (Window.window) Window.window.requestActivate()
+        // (the others keep their hidden field focused too, to catch keys and pass them on)
+        if (loginHere && Window.window) Window.window.requestActivate()
         password.forceActiveFocus()
+    }
+    // the screen with the login: what was moved or typed on another screen
+    Connections {
+        target: config
+        enabled: root.loginHere
+        function onValueChanged(key, value) {
+            if (key === "kodaWake") {
+                root.activity()
+                root.takeKeyboard()
+            } else if (key === "kodaTyped") {
+                const t = String(value).slice(String(value).indexOf(":") + 1)
+                const resting = !root.awake
+                root.activity()
+                root.takeKeyboard()
+                if (resting) return            // (a key while resting only wakes it, as here)
+                if (t === "\r") password.accepted()
+                else if (t === "\b") password.text = password.text.slice(0, -1)
+                else password.text += t
+            }
+        }
     }
     Component.onCompleted: Qt.callLater(takeKeyboard)
     onLoginHereChanged: Qt.callLater(takeKeyboard)
