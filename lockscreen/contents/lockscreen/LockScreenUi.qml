@@ -143,6 +143,22 @@ Item {
         id: lockScreenRoot
 
         property bool uiVisible: false
+        // (Koda) the primary screen's lock screen is the one with the password field; the others
+        // stay the clock, and send anything done on them to it
+        readonly property bool primary: Qt.application.screens.length < 2 || Screen.name === Qt.application.screens[0].name
+        Connections {
+            target: PasswordSync
+            enabled: lockScreenRoot.primary
+            function onWake() { lockScreenRoot.uiVisible = true }
+            function onTyped(text) {
+                lockScreenRoot.uiVisible = true
+                const box = mainBlock.mainPasswordBox
+                if (text === "\r") box.accepted()
+                else if (text === "\b") box.text = box.text.slice(0, -1)
+                else box.text += text
+                box.forceActiveFocus()
+            }
+        }
         // Koda: with depth, waking is two steps so the clock never shows in front of the
         // mountains: it rises out from behind them (still sharp), then the cutout goes (unseen,
         // it is the same picture) and the fader blurs and shows the password. Resting is the
@@ -219,7 +235,7 @@ Item {
         width: parent.width
         height: parent.height
         hoverEnabled: true
-        cursorShape: uiVisible ? Qt.ArrowCursor : Qt.BlankCursor
+        cursorShape: uiVisible || !primary ? Qt.ArrowCursor : Qt.BlankCursor
         drag.filterChildren: true
         onPressed: uiVisible = true;
         onPositionChanged: {
@@ -227,6 +243,11 @@ Item {
             seenPositionChange = true;
         }
         onUiVisibleChanged: {
+            if (uiVisible && !primary) {   // (Koda: not here: on the primary screen)
+                uiVisible = false;
+                PasswordSync.wake();
+                return;
+            }
             if (uiVisible) {
                 Window.window.requestActivate();
             }
@@ -262,11 +283,8 @@ Item {
             id: activeScreenMonitor
             lockscreenState: ScreenLocker.LockscreenState
             window: lockScreenRoot.Window.window
-            onActiveChanged: {
-                if(!active) {
-                    lockScreenRoot.uiVisible = false;
-                }
-            }
+            // (Koda: the primary screen's stays up while the pointer is on another screen)
+            onActiveChanged: {}
         }
         Keys.onEscapePressed: {
             // If the escape key is pressed, kscreenlocker will turn off the screen.
@@ -280,6 +298,12 @@ Item {
             }
         }
         Keys.onPressed: event => {
+            if (!primary) {   // (Koda: typed on another screen: into the primary one's password field)
+                const t = event.key === Qt.Key_Return || event.key === Qt.Key_Enter ? "\r" : event.key === Qt.Key_Backspace ? "\b" : event.text;
+                if (t.length) PasswordSync.typed(t); else PasswordSync.wake();
+                event.accepted = true;
+                return;
+            }
             uiVisible = true;
             event.accepted = false;
         }
