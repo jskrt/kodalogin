@@ -71,6 +71,7 @@ install -Dm644 preview/Preview.qml %{buildroot}%{_datadir}/koda/preview/Preview.
 install -Dm755 tools/koda-depth.py %{buildroot}%{_bindir}/koda-depth
 install -Dm755 -t %{buildroot}%{_bindir} bin/koda-setup bin/koda-login-setup bin/koda-rehearse
 install -Dm755 libexec/koda-splash-wallpaper %{buildroot}%{_libexecdir}/koda/koda-splash-wallpaper
+install -Dm644 xdg/plasma-workspace/env/koda-lock-on-start.sh %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env/koda-lock-on-start.sh
 
 %files
 %license LICENSE
@@ -80,6 +81,7 @@ install -Dm755 libexec/koda-splash-wallpaper %{buildroot}%{_libexecdir}/koda/kod
 %{_bindir}/koda-login-setup
 %{_bindir}/koda-rehearse
 %{_libexecdir}/koda/
+%config(noreplace) %{_sysconfdir}/xdg/plasma-workspace/env/koda-lock-on-start.sh
 %{_datadir}/koda/
 %{_datadir}/sddm/themes/koda/
 %{_datadir}/plasma/shells/io.github.jskrt.koda/
