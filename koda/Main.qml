@@ -87,6 +87,13 @@ Rectangle {
     readonly property real skyline: depthOn && Number(config.depthSkyline) > 0 ? Number(config.depthSkyline) : 0.56
     // light (white) or dark clock while resting, on a picture's sky
     readonly property bool darkInk: depthValid && String(config.ink) === "dark"
+    // Several screens: only one asks for the password, as on a Mac: the laptop's own screen if it's
+    // on, else the primary one. The others stay the resting clock. (SDDM draws each screen
+    // separately, so each works it out for itself; "primaryScreen" is SDDM's.)
+    function isBuiltIn(name) { return /^(eDP|LVDS|DSI)/.test(name) }
+    readonly property bool hasBuiltIn: Qt.application.screens.some(s => isBuiltIn(s.name))
+    readonly property bool loginHere: Qt.application.screens.length < 2
+        || (hasBuiltIn ? isBuiltIn(Screen.name) : (typeof primaryScreen === "undefined" || primaryScreen))
     property bool woken: false
     readonly property bool awake: woken || busy
     readonly property int moveTime: 600
@@ -125,6 +132,7 @@ Rectangle {
         }
     ]
     function activity() {
+        if (!loginHere) return
         woken = true
         sleepTimer.restart()
     }
@@ -552,5 +560,13 @@ Rectangle {
         opacity: 0
     }
 
-    Component.onCompleted: password.forceActiveFocus()
+    // (the screen with the login takes the keyboard, so typing goes to it whichever screen is first)
+    function takeKeyboard() {
+        if (!loginHere) return
+        if (Window.window) Window.window.requestActivate()
+        password.forceActiveFocus()
+    }
+    Component.onCompleted: Qt.callLater(takeKeyboard)
+    onLoginHereChanged: Qt.callLater(takeKeyboard)
+    Window.onWindowChanged: Qt.callLater(takeKeyboard)
 }

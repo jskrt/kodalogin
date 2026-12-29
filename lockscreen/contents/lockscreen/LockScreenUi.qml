@@ -145,7 +145,10 @@ Item {
         property bool uiVisible: false
         // (Koda) the primary screen's lock screen is the one with the password field; the others
         // stay the clock, and send anything done on them to it
-        readonly property bool primary: Qt.application.screens.length < 2 || Screen.name === Qt.application.screens[0].name
+        // (the laptop's own screen if it's on, else the primary one)
+        function isBuiltIn(name) { return /^(eDP|LVDS|DSI)/.test(name) }
+        readonly property bool primary: Qt.application.screens.length < 2
+            || (Qt.application.screens.some(s => isBuiltIn(s.name)) ? isBuiltIn(Screen.name) : Screen.name === Qt.application.screens[0].name)
         Connections {
             target: PasswordSync
             enabled: lockScreenRoot.primary
