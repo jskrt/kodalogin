@@ -202,7 +202,7 @@ Item {
         }
         SequentialAnimation {
             id: awayAnim
-            NumberAnimation { target: lockScreenRoot; property: "away"; to: 1; duration: 650; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: lockScreenRoot; property: "away"; to: 1; duration: 650; easing.type: Easing.Bezier; easing.bezierCurve: [0.65, 0, 0.35, 1, 1, 1]   /* Koda motion: between whole-screen states */ }
             ScriptAction { script: lockScreenRoot.tellUnlocked() }
             PauseAnimation { duration: 250 }
             ScriptAction { script: Qt.quit() }
@@ -216,7 +216,7 @@ Item {
             Transition {
                 from: "resting"; to: "awake"
                 SequentialAnimation {
-                    NumberAnimation { target: lockScreenRoot; property: "rest"; duration: 550; easing.type: Easing.InOutCubic }
+                    NumberAnimation { target: lockScreenRoot; property: "rest"; duration: 550; easing.type: Easing.Bezier; easing.bezierCurve: [0.65, 0, 0.35, 1, 1, 1]   /* Koda motion: between whole-screen states */ }
                     PropertyAction { target: lockScreenRoot; properties: "cutout,faderOn" }
                 }
             },
@@ -226,7 +226,7 @@ Item {
                     PropertyAction { target: lockScreenRoot; property: "faderOn" }
                     PauseAnimation { duration: Kirigami.Units.veryLongDuration * 2 }
                     PropertyAction { target: lockScreenRoot; property: "cutout" }
-                    NumberAnimation { target: lockScreenRoot; property: "rest"; duration: 700; easing.type: Easing.InOutCubic }
+                    NumberAnimation { target: lockScreenRoot; property: "rest"; duration: 700; easing.type: Easing.Bezier; easing.bezierCurve: [0.65, 0, 0.35, 1, 1, 1]   /* Koda motion: between whole-screen states */ }
                 }
             }
         ]
@@ -339,11 +339,11 @@ Item {
             id: launchAnimation
             SequentialAnimation {
                 // (short: under koda-lock's wallpaper nobody sees it; the clock and the rest still arrive)
-                NumberAnimation { target: lockScreenRoot; property: "opacity"; to: 1; duration: 60; easing.type: Easing.OutQuad }
+                NumberAnimation { target: lockScreenRoot; property: "opacity"; to: 1; duration: 60; easing.type: Easing.Bezier; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] }
                 // drawn: koda-lock (the crossfade, on screen above this one through the lock) can go
                 ScriptAction { script: lockScreenRoot.tellReady() }
             }
-            NumberAnimation { target: lockScreenRoot; property: "away"; from: 1; to: 0; duration: 700; easing.type: Easing.OutCubic }
+            NumberAnimation { target: lockScreenRoot; property: "away"; from: 1; to: 0; duration: 700; easing.type: Easing.Bezier; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1]   /* Koda motion: arriving */ }
         }
         function arrive() { if (!launchAnimation.running && opacity === 0) launchAnimation.start() }
         Connections {

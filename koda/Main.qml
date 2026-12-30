@@ -36,7 +36,7 @@ Rectangle {
     property real away: 0
     readonly property real awayScale: 1 + away * 0.45
     function flyAway() { awayAnim.restart() }
-    NumberAnimation { id: awayAnim; target: root; property: "away"; to: 1; duration: 700; easing.type: Easing.InOutCubic }
+    NumberAnimation { id: awayAnim; target: root; property: "away"; to: 1; duration: 700; easing.type: Easing.Bezier; easing.bezierCurve: [0.65, 0, 0.35, 1, 1, 1]   /* Koda motion: between whole-screen states */ }
     // (scales an item around the middle of the screen, so they all move outward together)
     component AwayZoom: Scale {
         required property Item item
@@ -116,18 +116,18 @@ Rectangle {
             to: "awake"
             enabled: root.started
             SequentialAnimation {
-                NumberAnimation { target: root; property: "rest"; duration: 550; easing.type: Easing.InOutCubic }
+                NumberAnimation { target: root; property: "rest"; duration: 550; easing.type: Easing.Bezier; easing.bezierCurve: [0.65, 0, 0.35, 1, 1, 1]   /* Koda motion: between whole-screen states */ }
                 PropertyAction { target: root; property: "cutout" }
-                NumberAnimation { target: root; property: "soft"; duration: 450; easing.type: Easing.OutQuad }
+                NumberAnimation { target: root; property: "soft"; duration: 450; easing.type: Easing.Bezier; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] }
             }
         },
         Transition {
             to: "resting"
             enabled: root.started
             SequentialAnimation {
-                NumberAnimation { target: root; property: "soft"; duration: 450; easing.type: Easing.InQuad }
+                NumberAnimation { target: root; property: "soft"; duration: 450; easing.type: Easing.Bezier; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] }
                 PropertyAction { target: root; property: "cutout" }
-                NumberAnimation { target: root; property: "rest"; duration: 700; easing.type: Easing.InOutCubic }
+                NumberAnimation { target: root; property: "rest"; duration: 700; easing.type: Easing.Bezier; easing.bezierCurve: [0.65, 0, 0.35, 1, 1, 1]   /* Koda motion: between whole-screen states */ }
             }
         }
     ]
