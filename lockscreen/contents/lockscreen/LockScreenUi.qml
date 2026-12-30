@@ -32,6 +32,30 @@ import QtCore
 import Qt.labs.folderlistmodel
 
 Item {
+
+    // (Koda) a round glass button with its name under it, as on the login screen
+    component KodaAction: Column {
+        id: ka
+        property url iconSource
+        property string iconName
+        property string text
+        signal clicked()
+        width: 96
+        spacing: 6
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 48; height: 48; radius: 24
+            color: kaMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.14)
+            border.color: Qt.rgba(1, 1, 1, 0.22)
+            Kirigami.Icon {
+                anchors.centerIn: parent; width: 26; height: 26
+                source: ka.iconSource.toString() !== "" ? ka.iconSource : ka.iconName
+                isMask: true; color: "white"
+            }
+            MouseArea { id: kaMouse; anchors.fill: parent; hoverEnabled: true; onClicked: ka.clicked() }
+        }
+        PlasmaComponents3.Label { anchors.horizontalCenter: parent.horizontalCenter; text: ka.text; font.pointSize: 9; opacity: 0.85; color: "white" }
+    }
     id: lockScreenUi
 
     // If we're using software rendering, draw outlines instead of shadows
@@ -566,24 +590,24 @@ Item {
                 }
 
                 actionItems: [
-                    ActionButton {
+                    KodaAction {
                         Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
-                        text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Slee&p")
-                        icon.name: "system-suspend"
+                        text: "Sleep"
+                        iconSource: Qt.resolvedUrl("sleep.svg")
                         onClicked: sessionManagement.suspend()
                         visible: sessionManagement.canSuspend
                     },
-                    ActionButton {
+                    KodaAction {
                         Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
-                        text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "&Hibernate")
-                        icon.name: "system-suspend-hibernate"
+                        text: "Hibernate"
+                        iconName: "system-suspend-hibernate-symbolic"
                         onClicked: sessionManagement.hibernate()
                         visible: sessionManagement.canHibernate
                     },
-                    ActionButton {
+                    KodaAction {
                         Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
-                        text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Switch &User")
-                        icon.name: "system-switch-user"
+                        text: "Switch User"
+                        iconSource: Qt.resolvedUrl("switch-user.svg")
                         onClicked: {
                             sessionManagement.switchUser();
                         }
@@ -635,6 +659,7 @@ Item {
 
             PlasmaComponents3.ToolButton {
                 id: virtualKeyboardButton
+                visible: false      // (Koda: not on the login screen either; the keyboard comes up by itself where there's no keyboard)
 
                 focusPolicy: Qt.TabFocus
                 text: i18ndc("plasma_shell_org.kde.plasma.desktop", "Button to show/hide virtual keyboard", "Virtual Keyboard")
@@ -691,7 +716,7 @@ Item {
                 Layout.fillWidth: true
             }
 
-            Battery {}
+            Battery { visible: false }   // (Koda: as on the login screen; the bar shows it)
         }
     }
 }

@@ -302,12 +302,12 @@ Rectangle {
         // your photo (or your initial)
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 104; height: 104
+            width: 126; height: 126      // (the same as the lock screen's)
             Image {
                 id: photo
                 anchors.fill: parent
                 source: root.user && root.user.icon ? (root.user.icon.startsWith("/") ? "file://" + root.user.icon : root.user.icon) : ""
-                sourceSize: Qt.size(208, 208)
+                sourceSize: Qt.size(252, 252)
                 fillMode: Image.PreserveAspectCrop
                 visible: false
             }
@@ -335,8 +335,7 @@ Rectangle {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.user ? (root.user.realName || root.user.name) : ""
-            font.pointSize: 15
-            font.weight: Font.DemiBold
+            font.pointSize: 14          // (as on the lock screen)
         }
 
         // the password
@@ -475,10 +474,10 @@ Rectangle {
         spacing: 6
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 44; height: 44; radius: 22
+            width: 48; height: 48; radius: 24
             color: pbMouse.containsMouse ? root.glassHover : root.glass
             border.color: root.edge
-            Kirigami.Icon { anchors.centerIn: parent; width: 20; height: 20; source: pb.icon; isMask: true; color: root.ink }
+            Kirigami.Icon { anchors.centerIn: parent; width: 26; height: 26; source: pb.icon; isMask: true; color: root.ink }
             MouseArea { id: pbMouse; anchors.fill: parent; hoverEnabled: true; onClicked: pb.clicked() }
         }
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: pb.text; font.pointSize: 9; opacity: 0.85 }

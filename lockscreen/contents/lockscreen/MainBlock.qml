@@ -61,7 +61,7 @@ SessionManagementScreen {
     RowLayout {
         id: passwordLayout
         Layout.fillWidth: true
-        Layout.maximumWidth: 260 + 8 + 38
+        Layout.maximumWidth: 260
         Layout.alignment: Qt.AlignHCenter
 
         PlasmaExtras.PasswordField {
@@ -70,7 +70,7 @@ SessionManagementScreen {
             Layout.fillWidth: true
             text: PasswordSync.password
 
-            placeholderText: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")
+            placeholderText: "Enter Password"      // (Koda: as on the login screen)
             focus: true
             // Koda: a glass pill
             Layout.maximumWidth: 260
@@ -79,6 +79,7 @@ SessionManagementScreen {
             color: "white"
             placeholderTextColor: Qt.rgba(1, 1, 1, 0.55)
             leftPadding: 16
+            rightPadding: 40      // (the arrow is inside the field, as on the login screen)
             background: Rectangle {
                 radius: height / 2
                 color: Qt.rgba(1, 1, 1, 0.14)
@@ -132,16 +133,23 @@ SessionManagementScreen {
         PlasmaComponents3.Button {
             id: loginButton
             Accessible.name: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button accessible only", "Unlock")
-            Layout.preferredHeight: passwordBox.implicitHeight
-            Layout.preferredWidth: loginButton.Layout.preferredHeight
+            // (Koda: a small round arrow inside the field, as on the login screen)
+            parent: passwordBox
+            anchors.right: parent.right
+            anchors.rightMargin: 5
+            anchors.verticalCenter: parent.verticalCenter
+            width: 28; height: 28
+            icon.width: 16; icon.height: 16
             // Koda: a round glass button
             background: Rectangle {
                 radius: height / 2
                 color: loginButton.hovered ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.14)
                 border.color: Qt.rgba(1, 1, 1, 0.22)
+                // (the login screen's own arrow)
+                Image { anchors.centerIn: parent; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: Qt.resolvedUrl("arrow.svg") }
             }
 
-            icon.name: LayoutMirroring.enabled ? "go-previous" : "go-next"
+            contentItem: Item {}
 
             onClicked: sessionManager.startLogin()
             Keys.onEnterPressed: clicked()
@@ -157,6 +165,9 @@ SessionManagementScreen {
         visible: authenticator.authenticatorTypes & kind
         text: label
         textFormat: Text.PlainText
+        // (Koda: small and quiet under the field, as on the login screen)
+        font.pointSize: 10
+        opacity: 0.55
         horizontalAlignment: Text.AlignHCenter
         Layout.fillWidth: true
 
