@@ -595,14 +595,14 @@ Item {
                         text: "Sleep"
                         iconSource: Qt.resolvedUrl("sleep.svg")
                         onClicked: sessionManagement.suspend()
-                        visible: sessionManagement.canSuspend
+                        visible: false   // (Koda: a Mac's lock screen has no such buttons; they're on the login screen)
                     },
                     KodaAction {
                         Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
                         text: "Hibernate"
                         iconName: "system-suspend-hibernate-symbolic"
                         onClicked: sessionManagement.hibernate()
-                        visible: sessionManagement.canHibernate
+                        visible: false   // (Koda: a Mac's lock screen has no such buttons; they're on the login screen)
                     },
                     KodaAction {
                         Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
@@ -611,7 +611,7 @@ Item {
                         onClicked: {
                             sessionManagement.switchUser();
                         }
-                        visible: sessionManagement.canSwitchUser
+                        visible: false   // (Koda: a Mac's lock screen has no such buttons; they're on the login screen)
                     }
                 ]
 

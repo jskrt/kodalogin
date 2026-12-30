@@ -71,6 +71,8 @@ SessionManagementScreen {
             text: PasswordSync.password
 
             placeholderText: "Enter Password"      // (Koda: as on the login screen)
+            // (no show-password button, as on a Mac's: it sat on top of the arrow)
+            rightActions: []
             focus: true
             // Koda: a glass pill
             Layout.maximumWidth: 260
