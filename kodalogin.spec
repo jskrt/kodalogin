@@ -1,11 +1,22 @@
 Name:           kodalogin
-Version:        0.1
+Version:        0.2
 Release:        1%{?dist}
 Summary:        Glass lock screen, login screen and seamless login for KDE Plasma
 License:        GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.0-or-later
 URL:            https://github.com/jskrt/kodalogin
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
-BuildArch:      noarch
+
+# koda-lock (the lock crossfade) is compiled
+BuildRequires:  cmake
+BuildRequires:  gcc-c++
+BuildRequires:  cmake(Qt6Gui)
+BuildRequires:  cmake(Qt6Quick)
+BuildRequires:  cmake(Qt6DBus)
+BuildRequires:  qt6-qtbase-private-devel
+BuildRequires:  cmake(LayerShellQt)
+BuildRequires:  cmake(KF6Config)
+BuildRequires:  pkgconfig(wayland-client)
+BuildRequires:  wayland-devel
 
 # The lock screen is Plasma 6.8's own, restyled; the login screen is an SDDM theme
 Requires:       kscreenlocker >= 6.8
@@ -57,9 +68,12 @@ the login screen. koda-rehearse rehearses logging in without logging out.
 %autosetup
 
 %build
-# nothing to build
+%global _vpath_srcdir lockcover
+%cmake
+%cmake_build
 
 %install
+%cmake_install
 install -d %{buildroot}%{_datadir}/sddm/themes %{buildroot}%{_datadir}/plasma/shells \
     %{buildroot}%{_datadir}/plasma/look-and-feel %{buildroot}%{_datadir}/kwin/effects
 cp -r koda %{buildroot}%{_datadir}/sddm/themes/koda
@@ -77,6 +91,7 @@ install -Dm644 xdg/plasma-workspace/env/koda-lock-on-start.sh %{buildroot}%{_sys
 %license LICENSE
 %doc README.md
 %{_bindir}/koda-depth
+%{_bindir}/koda-lock
 %{_bindir}/koda-setup
 %{_bindir}/koda-login-setup
 %{_bindir}/koda-rehearse
@@ -89,5 +104,17 @@ install -Dm644 xdg/plasma-workspace/env/koda-lock-on-start.sh %{buildroot}%{_sys
 %{_datadir}/kwin/effects/kodaarrival/
 
 %changelog
+* Wed Dec 30 2026 Jaskeerat Sethi <9060866+jskrt@users.noreply.github.com> - 0.2-1
+- Locking: the desktop crossfades to the lock screen (koda-lock, kept loaded with the session so
+  Meta+L locks at once); the lock screen fades in
+- Several screens: the login (lock screen and SDDM) is on the laptop's own screen, else the
+  primary one; the others show the clock and pass keys and movement to it
+- The lock screen looks like the login screen (photo, name, field with the arrow inside, no
+  buttons, as on a Mac); bigger power buttons on the login screen
+- Seamless login: the session starts locked only after SDDM's automatic sign-in (no second
+  login after logging out and in)
+- The bar and dock fly in by themselves (each on its own screen); Koda motion curves
+- Unlock: Enter answers at once (the other screens no longer stop the password check)
+
 * Sun Dec 27 2026 Jaskeerat Sethi <9060866+jskrt@users.noreply.github.com> - 0.1-1
 - First release
